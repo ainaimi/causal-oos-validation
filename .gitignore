@@ -1,0 +1,44 @@
+# R
+.Rhistory
+.Rdata
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rproj
+
+# Output files (large, regenerable)
+output/*.rds
+output/*.csv
+figures/*.png
+figures/*.pdf
+figures/*.jpeg
+
+# Data files
+data/*.rds
+data/*.csv
+data/*.RData
+
+# Rendered reports
+report/*.html
+report/*.pdf
+report/*_files/
+
+# Slides
+slides/*.html
+slides/*.pdf
+slides/*_files/
+
+# Sandbox (experimental code)
+sandbox/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment/secrets
+.env
+.Renviron
+
+# Temp files
+*.tmp
+*~
