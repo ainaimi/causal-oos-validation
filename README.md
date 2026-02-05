@@ -19,51 +19,89 @@ Simulation study comparing out-of-sample validation methods for average treatmen
 
 ```
 code/
-  data_gen.R       # Simulate data (binary treatment, continuous outcome, 10 confounders)
-  sample_split.R   # Sample splitting validation
-  cross_val.R      # Cross-validation validation
-  cross_fit.R      # Cross-fitting validation (DML-style)
-  est_fun.R        # AIPW and TMLE estimators
-  sim_fun.R        # Simulation wrapper (parallel, progress bar)
-data/              # Data files
-output/            # Simulation results (.rds)
-figures/           # Generated figures
-report/            # Quarto/RMarkdown reports
-slides/            # Presentations
-sandbox/           # Testing area
+  data_gen.R         # Simulate data (binary treatment, continuous outcome, 10 confounders)
+  sample_split.R     # Sample splitting validation
+  cross_val.R        # Cross-validation validation
+  cross_fit.R        # Cross-fitting validation
+  est_fun.R          # AIPW and TMLE estimators
+  sim_fun.R          # Simulation wrapper (parallel, progress bar)
+  run_sim_local.R    # Local run script
+  run_sim_cluster.R  # Cluster run script
+  combine_results.R  # Combine cluster array results
+  batch_subm.sh      # SLURM batch submission
+data/                # Data files
+output/              # Simulation results (.rds)
+figures/             # Generated figures
+report/              # Quarto reports
+slides/              # Presentations
+sandbox/             # Testing area
+Makefile             # Build automation
 ```
 
 ## Usage
 
-```r
-source("code/data_gen.R")
-source("code/sample_split.R")
-source("code/cross_val.R")
-source("code/cross_fit.R")
-source("code/est_fun.R")
-source("code/sim_fun.R")
+### Laptop
 
-# Run simulation (parallel)
-results <- run_simulation(
-  n_sim = 500,
-  n = 1100,
-  K = 3,
-  sl_lib = c("SL.glm", "SL.glmnet", "SL.ranger"),
-  seed = 12345,
-  n_cores = 4
-)
+```bash
+# Run simulation locally (defaults: N_SIM=100, N_OBS=900, N_CORES=4)
+make run-local
 
-# Summarize
-summarize_simulation(results)
+# Override defaults
+make run-local N_SIM=500 N_CORES=8
 
-# Save
-saveRDS(results, "output/sim_results.rds")
+# Generate outputs
+make figures
+make tables
+make report
+
+# Full pipeline
+make all
+```
+
+### Cluster (SLURM)
+
+```bash
+# Submit array job (6 tasks)
+make run-cluster
+
+# Check status
+squeue -u $USER
+
+# After jobs complete, combine results
+make combine
+
+# Generate outputs
+make figures
+make report
+```
+
+### Available Make Targets
+
+```bash
+make help          # Show all targets
+make run-local     # Run simulation locally
+make run-cluster   # Submit SLURM batch job
+make combine       # Combine cluster array results
+make figures       # Generate figures
+make tables        # Generate tables
+make report        # Render report
+make clean         # Remove outputs
+make all           # Full local pipeline
 ```
 
 ## Requirements
 
 ```r
-install.packages(c("tidyverse", "SuperLearner", "furrr", "progressr", "ranger", "glmnet", "xgboost", "nnet"))
+install.packages(c(
+  "tidyverse",
+  "SuperLearner",
+  "furrr",
+  "progressr",
+  "ranger",
+  "glmnet",
+  "xgboost",
+  "nnet"
+))
 ```
 
 ## References
