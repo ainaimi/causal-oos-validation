@@ -42,3 +42,14 @@ Thumbs.db
 # Temp files
 *.tmp
 *~
+
+# Added 2026-10-21
+# Archived runs, cluster logs
+output/archive/
+*.Rout
+slurm-*.out
+
+# Correspondence, scratch material, manuscript drafts (private)
+misc/
+manuscript/
+_notes/

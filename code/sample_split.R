@@ -1,121 +1,50 @@
 # sample_split.R
-# Sample splitting: train nuisance on K-1 folds, predict on held-out fold
+# Sample splitting: the one-shot baseline.
+# Randomly split the data in two. Fit the propensity score and outcome models
+# on the training part, predict both in the estimation part, and estimate the
+# ATE and its SE in the estimation part only. There is no swap, so only
+# n * (1 - prop_train) observations enter the estimate.
 
 library(tidyverse)
 library(SuperLearner)
 
-# SuperLearner library
-sl_lib <- c("SL.glm", "SL.glmnet", "SL.ranger", "SL.xgboost", "SL.nnet")
-
-#' Create fold assignments
-#' @param n Sample size
-#' @param K Number of folds
-#' @return Vector of fold assignments (1 to K)
-create_folds <- function(n, K = 3) {
-  sample(rep(1:K, length.out = n))
-}
-
-#' Fit nuisance functions and cache predictions (sample splitting)
+#' Fit nuisance functions on one part of the data and predict on the other
 #' @param data Full dataset
 #' @param X_names Names of covariate columns
-#' @param K Number of folds
-#' @param sl_lib SuperLearner library
-#' @return List with data + predictions, fold info
-fit_sample_split <- function(data, X_names, K = 3, sl_lib = sl_lib) {
+#' @param sl_lib Super Learner library
+#' @param prop_train Proportion of the data used to fit the nuisance models
+#' @return List with estimation-part data + predictions and the split indices
+fit_sample_split <- function(data, X_names, sl_lib = sim_config$sl_lib,
+                             prop_train = 0.5) {
   n <- nrow(data)
-  folds <- create_folds(n, K)
+  train_idx <- sort(sample.int(n, size = floor(n * prop_train)))
+  est_idx <- setdiff(seq_len(n), train_idx)
 
-  # Initialize prediction vectors
-  ps_hat <- numeric(n)
-  mu0_hat <- numeric(n)
-  mu1_hat <- numeric(n)
+  train_data <- data[train_idx, ]
+  est_data <- data[est_idx, ]
 
-  # Store fold-specific data indices for later estimation
-  fold_indices <- vector("list", K)
-
-  for (k in 1:K) {
-    train_idx <- folds != k
-    test_idx <- folds == k
-    fold_indices[[k]] <- which(test_idx)
-
-    train_data <- data[train_idx, ]
-    test_data <- data[test_idx, ]
-
-    X_train <- as.data.frame(train_data[, X_names])
-    X_test <- as.data.frame(test_data[, X_names])
-
-    # Fit propensity score
-    ps_fit <- SuperLearner(
-      Y = train_data$A,
-      X = X_train,
-      family = binomial(),
-      SL.library = sl_lib
-    )
-    ps_hat[test_idx] <- predict(ps_fit, X_test, onlySL = TRUE)$pred[, 1]
-
-    # Fit outcome model
-    outcome_fit <- SuperLearner(
-      Y = train_data$Y,
-      X = as.data.frame(cbind(X_train, A = train_data$A)),
-      family = gaussian(),
-      SL.library = sl_lib
-    )
-    mu0_hat[test_idx] <- predict(outcome_fit,
-                                  as.data.frame(cbind(X_test, A = 0)),
-                                  onlySL = TRUE)$pred[, 1]
-    mu1_hat[test_idx] <- predict(outcome_fit,
-                                  as.data.frame(cbind(X_test, A = 1)),
-                                  onlySL = TRUE)$pred[, 1]
-  }
-
-  # Truncate propensity scores
-  ps_hat <- pmax(pmin(ps_hat, 0.99), 0.01)
-
-  # Combine predictions with data
-  data_with_preds <- data %>%
-    mutate(
-      ps_hat = ps_hat,
-      mu0_hat = mu0_hat,
-      mu1_hat = mu1_hat,
-      mu_hat = ifelse(A == 1, mu1_hat, mu0_hat),
-      fold = folds
-    )
+  fits <- fit_nuisance(train_data, X_names, sl_lib)
+  ps_hat <- truncate_ps(predict_ps(fits, est_data, X_names))
+  mu <- predict_outcome(fits, est_data, X_names)
 
   list(
-    data = data_with_preds,
-    fold_indices = fold_indices,
-    K = K,
+    data = add_predictions(est_data, ps_hat, mu$mu0, mu$mu1),
+    train_idx = train_idx,
+    est_idx = est_idx,
     method = "sample_split"
   )
 }
 
-#' Estimate ATE using sample splitting (fold-specific estimates, then average)
+#' Estimate the ATE in the estimation part only
 #' @param fit_obj Output from fit_sample_split
 #' @param estimator Function: estimate_aipw or estimate_tmle
-#' @return List with fold-specific and combined estimates
+#' @return List with ATE estimate, SE, and number of observations used
 estimate_sample_split <- function(fit_obj, estimator) {
-  data <- fit_obj$data
-  K <- fit_obj$K
-  fold_indices <- fit_obj$fold_indices
-
-  fold_results <- map(1:K, function(k) {
-    fold_data <- data[fold_indices[[k]], ]
-    est <- estimator(fold_data)
-    list(fold = k, n = nrow(fold_data), ate = est$ate, se = est$se)
-  })
-
-  # Combine fold-specific estimates
-  ates <- map_dbl(fold_results, "ate")
-  ses <- map_dbl(fold_results, "se")
-
-  combined_ate <- mean(ates)
-  combined_se <- sqrt(sum(ses^2)) / K
-
+  est <- estimator(fit_obj$data)
   list(
-    fold_results = fold_results,
-    ate = combined_ate,
-    se = combined_se,
-    method = "sample_split",
-    estimator = deparse(substitute(estimator))
+    ate = est$ate,
+    se = est$se,
+    n_est = nrow(fit_obj$data),
+    method = "sample_split"
   )
 }

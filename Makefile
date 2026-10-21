@@ -12,7 +12,6 @@ N_SIM       ?= 100
 N_OBS       ?= 900
 N_CORES     ?= 4
 SEED        ?= 123
-SL_LIB      ?= "c('SL.glm', 'SL.glmnet', 'SL.ranger')"
 
 # Directories
 CODE_DIR    := code
@@ -26,10 +25,12 @@ SIM_SUMMARY := $(OUTPUT_DIR)/sim_summary.csv
 COMBINED    := $(OUTPUT_DIR)/sim_results_combined.rds
 
 # Source files (for dependencies)
-R_SOURCES   := $(CODE_DIR)/data_gen.R \
+R_SOURCES   := $(CODE_DIR)/config.R \
+               $(CODE_DIR)/data_gen.R \
+               $(CODE_DIR)/nuisance.R \
                $(CODE_DIR)/sample_split.R \
-               $(CODE_DIR)/cross_val.R \
                $(CODE_DIR)/cross_fit.R \
+               $(CODE_DIR)/dbl_cross_fit.R \
                $(CODE_DIR)/est_fun.R \
                $(CODE_DIR)/sim_fun.R
 
@@ -64,8 +65,9 @@ $(SIM_RESULTS): $(R_SOURCES) $(CODE_DIR)/run_sim_local.R
 	Rscript $(CODE_DIR)/run_sim_local.R $(N_SIM) $(N_OBS) $(N_CORES) $(SEED)
 
 # Cluster run (submits job, doesn't wait)
+# Pass parameters via environment variables
 run-cluster:
-	sbatch $(CODE_DIR)/batch_subm.sh
+	N_SIM_PER_TASK=$(N_SIM) N_OBS=$(N_OBS) SEED=$(SEED) sbatch $(CODE_DIR)/batch_subm.sh
 	@echo "Submitted batch job. Run 'make combine' after jobs complete."
 
 # Combine cluster results
