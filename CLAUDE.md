@@ -57,12 +57,12 @@ code/
   combine_results.R  # Combine cluster array results and summarize
   batch_subm.sh      # SLURM batch submission
   fig_gen.R          # Figure generation (planned)
-  tab_gen.R          # Table generation (planned)
+  tab_gen.R          # Results table (tab_results.tex) and in-text numbers (results_macros.tex) for the manuscript
 data/                # Data files
 output/              # Simulation results (.rds, .csv); output/archive/ holds earlier runs
 figures/             # Figures
 report/              # Quarto report (planned)
-manuscript/          # Manuscript source (Quarto) and rendered .docx; not in git
+manuscript/          # LaTeX manuscript (Ashley's SiM template), references.bib, generated tab_results.tex and results_macros.tex; not in git
 misc/                # Correspondence and scratch material; not in git
 _notes/              # Session summaries
 slides/              # Presentation source
@@ -74,7 +74,8 @@ Makefile             # Build automation
 - **Language**: R
 - **Key packages**: `SuperLearner`, `tidyverse`, `furrr`, `progressr`
 - **Build**: GNU Make
-- **Manuscript and report**: Quarto
+- **Manuscript**: LaTeX (`manuscript/2026_10_21-causal-oos-validation.tex`, natbib superscript citations, `vancouver.bst`, `references.bib`). Build with `make manuscript`, which runs `code/tab_gen.R` first so the results table and the numbers quoted in the text come from `output/sim_summary.csv`. Macros for in-text numbers are prefixed `\res` (e.g. `\resNsim`) to avoid clashes with mathabx.
+- **Report**: Quarto (planned)
 
 ## Conventions
 - Be succinct

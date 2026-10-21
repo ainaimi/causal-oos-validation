@@ -38,7 +38,7 @@ R_SOURCES   := $(CODE_DIR)/config.R \
 # Main targets
 # ============================================================
 
-.PHONY: all clean run-local run-cluster combine figures tables report help
+.PHONY: all clean run-local run-cluster combine figures tables manuscript report help
 
 all: $(SIM_RESULTS) figures tables report
 
@@ -48,7 +48,8 @@ help:
 	@echo "  run-cluster  - Submit SLURM batch job"
 	@echo "  combine      - Combine cluster array job results"
 	@echo "  figures      - Generate figures"
-	@echo "  tables       - Generate tables"
+	@echo "  tables       - Generate manuscript results table and in-text numbers"
+	@echo "  manuscript   - Build the LaTeX manuscript (runs tables first)"
 	@echo "  report       - Render report"
 	@echo "  clean        - Remove output files"
 	@echo ""
@@ -83,8 +84,17 @@ $(COMBINED): $(wildcard $(OUTPUT_DIR)/sim_results_*.rds)
 figures: $(SIM_RESULTS)
 	Rscript $(CODE_DIR)/fig_gen.R
 
-tables: $(SIM_RESULTS)
+tables:
 	Rscript $(CODE_DIR)/tab_gen.R
+
+# ============================================================
+# Manuscript (LaTeX)
+# ============================================================
+
+MANUSCRIPT  := 2026_10_21-causal-oos-validation
+
+manuscript: tables
+	cd manuscript && latexmk -pdf -interaction=nonstopmode $(MANUSCRIPT).tex
 
 # ============================================================
 # Report

@@ -77,7 +77,8 @@ make run-local     # Run simulation locally
 make run-cluster   # Submit SLURM batch job
 make combine       # Combine cluster array results
 make figures       # Generate figures (planned)
-make tables        # Generate tables (planned)
+make tables        # Results table + in-text numbers for the manuscript (code/tab_gen.R)
+make manuscript    # Build the LaTeX manuscript in manuscript/ (runs tables first)
 make report        # Render report (planned)
 make clean         # Remove outputs
 ```
